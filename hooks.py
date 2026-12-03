@@ -17,7 +17,10 @@ if TYPE_CHECKING:
     from .state import PullRequest
 
 _SHELL_TOOL = "run_shell_command"
-_GITHUB_TOOL = "create_pull_request"
+_GITHUB_TOOL = "github_write_pr"
+_CREATE_PR_ACTION = "create_pull_request"
+# Older MindRoom releases supporting plugin API 1.35 expose the action as a standalone tool.
+_LEGACY_GITHUB_TOOL = "create_pull_request"
 _CREATE_COMMANDS = ("gh pr create", "gh pr new")
 
 
@@ -29,7 +32,9 @@ def _created_pull_request(ctx: ToolAfterCallContext) -> PullRequest | None:
     The receipt of output saved to a file, a dict or its JSON text, is not that output, so it links nothing.
     """
     result = str(ctx.result)
-    if ctx.tool_name == _GITHUB_TOOL:
+    if ctx.tool_name == _LEGACY_GITHUB_TOOL or (
+        ctx.tool_name == _GITHUB_TOOL and ctx.arguments.get("action") == _CREATE_PR_ACTION
+    ):
         try:
             payload = json.loads(result)
         except ValueError:

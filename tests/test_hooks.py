@@ -227,6 +227,35 @@ async def test_create_pull_request_tool_links_its_html_url() -> None:
     assert ctx.put_room_state.await_args.args[2] == '["$thread-root","o/r#7"]'
 
 
+@pytest.mark.asyncio
+async def test_github_write_pr_create_action_links_its_html_url() -> None:
+    """The unified GitHub tool links the PR URL returned by the create action."""
+    module = _load_hooks_module()
+    ctx = _context(
+        tool_name="github_write_pr",
+        arguments={"action": "create_pull_request", "repo_name": "o/r"},
+        result=_github_result(),
+    )
+
+    await module.link_created_pull_request(ctx)
+
+    ctx.put_room_state.assert_awaited_once()
+    assert ctx.put_room_state.await_args.args[2] == '["$thread-root","o/r#7"]'
+    assert ctx.put_room_state.await_args.args[3]["url"] == PR_URL
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("arguments", [{}, {"action": "create_pull_request_comment"}], ids=["missing", "comment"])
+async def test_github_write_pr_without_create_action_links_nothing(arguments: dict[str, str]) -> None:
+    """Only the create action can link a PR, even if another result includes a PR URL."""
+    module = _load_hooks_module()
+    ctx = _context(tool_name="github_write_pr", arguments=arguments, result=_github_result())
+
+    await module.link_created_pull_request(ctx)
+
+    ctx.put_room_state.assert_not_awaited()
+
+
 @pytest.mark.parametrize(
     "result",
     [

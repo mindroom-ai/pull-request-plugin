@@ -13,7 +13,7 @@
 
 A [MindRoom](https://github.com/mindroom-ai/mindroom) plugin that links GitHub pull requests to Matrix threads as room state, so agents and chat clients always know which PRs belong to each conversation.
 
-- **Auto-linking on creation:** whenever an agent creates a PR with `gh pr create` (or `gh pr new`) in its shell tool, or with the `github` toolkit's `create_pull_request`, a hook links it to the thread automatically.
+- **Auto-linking on creation:** whenever an agent creates a PR with `gh pr create` (or `gh pr new`) in its shell tool, or with the `github` toolkit's `github_write_pr(action="create_pull_request", ...)`, a hook links it to the thread automatically.
 - **Manual PR tool:** agents with the `pull_requests` toolkit can link and unlink PRs on the current thread, and list linked PRs for the current thread, a room, or all shared rooms (with optional `resolved` filtering).
 - **MindRoom Chat UI:** the bundled [`pull-request-client-plugin`](https://github.com/mindroom-ai/pull-request-client-plugin) reads these links to display thread card PR chips, hover details, the thread PR menu, and an in-app diff side panel.
 
@@ -71,7 +71,7 @@ Toolkit name: `pull_requests` (exposes one unified tool: `pull_requests(action, 
      - Strips any leading `[cwd: ...]` line produced by older MindRoom versions.
      - On success, takes the last PR URL from stdout (before the last `Stderr:` section), falling back to the full output if stdout has none.
      - On non-zero exit (output starting with `Exit code `), scans the full output so an existing PR URL printed by `gh` for the branch is still linked.
-   - **`create_pull_request` (`github` toolkit):** parses the JSON result and extracts a valid GitHub PR `html_url`, ignoring error payloads or non-JSON results.
+   - **`github_write_pr` (`github` toolkit):** only matches `action="create_pull_request"`, then parses the JSON result and extracts a valid GitHub PR `html_url`, ignoring error payloads or non-JSON results. On older MindRoom releases, the standalone `create_pull_request` tool is also supported.
 2. If the PR is not yet linked to that thread, the hook writes one room-state event.
 3. Calls outside a thread, unrelated commands, and outputs without a PR URL are ignored. Hook failures are logged as warnings and never interrupt the turn.
 4. Writing a link requires permission to send `com.mindroom.thread.pull_request` state events in the room; if the agent's Matrix account lacks permission, MindRoom retries through the router account.
