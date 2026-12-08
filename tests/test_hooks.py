@@ -79,6 +79,7 @@ async def test_shell_command_links_the_created_pull_request() -> None:
     assert room_id == "!room:localhost"
     assert event_type == EVENT_TYPE
     assert state_key == '["$thread-root","o/r#7"]'
+    ctx.query_room_state.assert_awaited_once_with(room_id, event_type, state_key)
     assert content["url"] == PR_URL
     assert content["set_by"] == "coder"
     assert content["set_at"]
@@ -303,21 +304,31 @@ async def test_nothing_is_written(overrides: dict[str, Any]) -> None:
 
 
 @pytest.mark.asyncio
-async def test_already_linked_pull_request_is_not_written_again() -> None:
-    """A pull request already linked to the thread is left alone."""
+@pytest.mark.parametrize(
+    "existing_url",
+    [PR_URL, None, "https://github.com/o/r/pull/8"],
+    ids=["linked", "cleared", "wrong-pr"],
+)
+async def test_only_a_valid_existing_link_skips_the_write(existing_url: str | None) -> None:
+    """A valid link is left alone; a tombstone or mismatched link is replaced."""
     module = _load_hooks_module()
-    existing = {
-        '["$thread-root","o/r#7"]': {
-            "url": PR_URL,
-            "set_by": "someone",
-            "set_at": "2026-11-15T10:00:00+00:00",
-        },
-    }
-    ctx = _context(query_room_state=AsyncMock(return_value=existing))
+    key = '["$thread-root","o/r#7"]'
+    content = {"url": existing_url, "set_by": "someone", "set_at": "2026-11-15T10:00:00+00:00"} if existing_url else {}
+    state = {key: content}
+
+    async def query(_room_id: str, _event_type: str, state_key: str | None) -> dict[str, Any] | None:
+        return state if state_key is None else state.get(state_key)
+
+    ctx = _context(query_room_state=AsyncMock(side_effect=query))
 
     await module.link_created_pull_request(ctx)
 
-    ctx.put_room_state.assert_not_awaited()
+    ctx.query_room_state.assert_awaited_once_with(ctx.room_id, EVENT_TYPE, key)
+    if existing_url == PR_URL:
+        ctx.put_room_state.assert_not_awaited()
+    else:
+        ctx.put_room_state.assert_awaited_once()
+        assert ctx.put_room_state.await_args.args[3]["url"] == PR_URL
 
 
 @pytest.mark.asyncio

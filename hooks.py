@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from mindroom.plugin_api import hook
 
-from .state import ThreadLink, last_pull_request, parse_pull_request, read_thread_links, write_thread_link
+from .state import ThreadLink, last_pull_request, parse_pull_request, read_thread_link, write_thread_link
 
 if TYPE_CHECKING:
     from mindroom.plugin_api import ToolAfterCallContext
@@ -74,8 +74,7 @@ async def link_created_pull_request(ctx: ToolAfterCallContext) -> None:
     if pull_request is None:
         return
     try:
-        links = await read_thread_links(ctx.query_room_state, ctx.room_id, ctx.thread_id)
-        if any(link.pull_request == pull_request for link in links):
+        if await read_thread_link(ctx.query_room_state, ctx.room_id, ctx.thread_id, pull_request) is not None:
             return
         link = ThreadLink(pull_request, ctx.agent_name, datetime.now(UTC).isoformat())
         if not await write_thread_link(ctx.put_room_state, ctx.room_id, ctx.thread_id, link):
