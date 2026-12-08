@@ -113,6 +113,19 @@ def _parse_room_link(state_key: str, content: object) -> tuple[str, ThreadLink] 
     return thread_id, ThreadLink(pull_request, set_by, set_at)
 
 
+async def read_thread_link(
+    query_room_state: RoomStateQuerier,
+    room_id: str,
+    thread_id: str,
+    pull_request: PullRequest,
+) -> ThreadLink | None:
+    """Read one valid thread link by its exact state key without fetching room state."""
+    state_key = link_state_key(thread_id, pull_request)
+    content = await query_room_state(room_id, THREAD_PULL_REQUEST_EVENT_TYPE, state_key)
+    parsed = _parse_room_link(state_key, content)
+    return parsed[1] if parsed is not None else None
+
+
 async def read_room_links(
     query_room_state: RoomStateQuerier,
     room_id: str,
