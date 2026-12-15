@@ -340,6 +340,7 @@ async def test_link_writes_canonical_event_and_is_idempotent() -> None:
     assert content["url"] == "https://github.com/owner/repo/pull/7"
     assert content["set_by"] == "code"
     assert room.putter.await_count == 1
+    assert [call.args for call in room.querier.await_args_list] == [_key("owner/repo#7")] * 2
 
 
 @pytest.mark.parametrize("url", [None, "https://github.com/owner/repo/issues/7", "not a url"])
@@ -432,7 +433,9 @@ async def test_tools_use_the_resolved_thread(thread_id: str | None, resolved_thr
     assert [link["changed"], unlink["changed"]] == [True, True]
     assert [item["name"] for item in listed["pull_requests"]] == ["owner/repo#7"]
     key = json.dumps([resolved_thread_id, "owner/repo#7"], separators=(",", ":"))
-    assert room.state == {(ROOM, EVENT_TYPE, key): {}}
+    target = (ROOM, EVENT_TYPE, key)
+    assert room.state == {target: {}}
+    assert [call.args for call in room.querier.await_args_list] == [target, (ROOM, EVENT_TYPE, None), target]
 
 
 @pytest.mark.asyncio
@@ -490,6 +493,8 @@ async def test_unlink_writes_tombstone_only_for_linked_pull_request() -> None:
     assert missing["status"] == "error"
     assert missing["action"] == "unlink"
     assert room.putter.await_count == 2
+    expected = [_key("owner/repo#7")] * 3 + [_key("owner/repo#8")]
+    assert [call.args for call in room.querier.await_args_list] == expected
 
 
 @pytest.mark.asyncio

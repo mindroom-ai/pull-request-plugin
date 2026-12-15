@@ -30,6 +30,7 @@ from .state import (
     parse_pull_request,
     read_resolved_thread_ids,
     read_room_links,
+    read_thread_link,
     read_thread_links,
     write_thread_link,
 )
@@ -216,8 +217,7 @@ async def _link_pull_request(url: str | None) -> str:
         return access
     context, room_id, thread_id, querier, putter = access
 
-    links = await read_thread_links(querier, room_id, thread_id)
-    if any(link.pull_request == pull_request for link in links):
+    if await read_thread_link(querier, room_id, thread_id, pull_request) is not None:
         return _payload("ok", action="link", thread_id=thread_id, changed=False)
 
     link = ThreadLink(pull_request, context.agent_name or context.requester_id, _now_iso())
@@ -235,8 +235,7 @@ async def _unlink_pull_request(url: str | None) -> str:
         return access
     _, room_id, thread_id, querier, putter = access
 
-    links = await read_thread_links(querier, room_id, thread_id)
-    if not any(link.pull_request == pull_request for link in links):
+    if await read_thread_link(querier, room_id, thread_id, pull_request) is None:
         return _payload("ok", action="unlink", thread_id=thread_id, changed=False)
 
     if not await clear_thread_link(putter, room_id, thread_id, pull_request):
