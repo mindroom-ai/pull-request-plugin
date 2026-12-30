@@ -15,8 +15,9 @@ def test_quick_start_config_validates(tmp_path: Path) -> None:
 
     plugin_dir = tmp_path / "plugins" / "pull-request-plugin"
     plugin_dir.mkdir(parents=True)
-    for name in ("mindroom.plugin.json", "hooks.py", "state.py", "tools.py"):
-        copyfile(root / name, plugin_dir / name)
+    # Include sibling modules imported by the manifest entry points.
+    for source in (root / "mindroom.plugin.json", *root.glob("*.py")):
+        copyfile(source, plugin_dir / source.name)
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(
