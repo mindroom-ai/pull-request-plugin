@@ -28,16 +28,21 @@ Thread state: linked to https://github.com/owner/repo/pull/42
 mindroom plugins install pull-request-plugin
 ```
 
+Merge this fragment into a `config.yaml` with a default model (`models.default`), keeping any existing `plugins` and `agents` entries.
+
 ```yaml
 plugins:
   - path: plugins/pull-request-plugin
 
 agents:
   dev:
+    display_name: PR Helper
     tools: [pull_requests]
 ```
 
-The auto-linking hook works for every agent automatically once the plugin is loaded, and no plugin `settings:` are needed. Add `pull_requests` to `agents.<name>.tools` for any agent that should also link, unlink, or list PRs manually.
+To let an existing agent link, unlink, or list PRs manually, append `pull_requests` to that agent's `tools` list instead of adding the example `dev` agent.
+The auto-linking hook works for every agent once the plugin is loaded, even if no agent enables the manual tool.
+No plugin `settings:` are needed.
 
 Update later with `mindroom plugins update pull-request-plugin`.
 Needs a MindRoom version supporting plugin API 1.35 or later.
